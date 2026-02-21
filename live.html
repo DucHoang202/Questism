@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+        }
+
+        #camera {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -1;
+        }
+
+        .content {
+            position: relative;
+            color: white;
+            font-size: 24px;
+            text-align: center;
+            margin-top: 40vh;
+        }
+    </style>
+</head>
+
+<body>
+
+    <video id="camera" autoplay playsinline></video>
+
+    <div class="content">
+        👋 Nội dung HTML nổi trên camera
+    </div>
+
+    <script>
+        async function startCamera() {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "environment" } // camera sau
+            });
+            document.getElementById("camera").srcObject = stream;
+        }
+
+        startCamera();
+    </script>
+
+</body>
+
+</html>

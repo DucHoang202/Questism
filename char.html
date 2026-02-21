@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>System — Status</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .radar-w {
+      display: flex;
+      justify-content: center;
+      margin: 8px 0;
+    }
+
+    .alloc-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .alloc-row label {
+      font-size: .6rem;
+      color: rgba(0, 229, 255, .5);
+      width: 80px;
+      letter-spacing: 1px;
+    }
+
+    .alloc-row .aval {
+      font-family: 'Orbitron', monospace;
+      font-size: .75rem;
+      color: var(--gold);
+      width: 28px;
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-brand">◈ SYSTEM</div>
+      <a class="nav-link" href="index.html">HOME</a>
+      <a class="nav-link active" href="char.html">STATUS</a>
+      <a class="nav-link" href="daily.html">DAILY</a>
+      <a class="nav-link" href="mission.html">MISSION</a>
+      <a class="nav-link" href="goal.html">GOAL</a>
+      <a class="nav-link" href="skill.html">SKILL</a>
+      <div class="nav-key"><input type="password" id="navApiKey" placeholder="Gemini Key..."><button class="btn sm"
+          onclick="saveNavKey()">OK</button></div>
+    </div>
+  </nav>
+  <video id="camera" autoplay playsinline></video>
+
+  <div class="page">
+    <div class="page-title">◈ STATUS ◈</div>
+
+    <div class="panel">
+      <div class="p-hdr">Thông Tin Nhân Vật <button class="btn sm" style="margin-left:auto;"
+          onclick="openModal('editM')">✎ Sửa</button></div>
+      <div class="p-body">
+        <div class="row" style="margin-bottom:8px;align-items:flex-start;">
+          <div>
+            <div class="char-name" id="pName">—</div>
+            <div class="char-sub" id="pJob">—</div>
+            <div class="char-status" id="pSt">—</div>
+          </div>
+          <div style="margin-left:auto;text-align:right;">
+            <div class="char-lv" id="pLv">LV.—</div>
+          </div>
+        </div>
+        <div class="neutral-row">
+          <span class="nlabel">◈ ĐIỂM TRUNG TÍNH</span>
+          <span class="nval" id="nPts">0</span>
+          <button class="btn gold sm" onclick="openModal('allocM')">Phân Bổ</button>
+        </div>
+        <div class="sec-title">◈ CHỈ SỐ HIỆN TẠI ◈</div>
+        <div class="stat-grid" id="statGrid"></div>
+        <div class="radar-w"><canvas id="radar" width="200" height="200"></canvas></div>
+        <div class="row mt8">
+          <button class="btn purple" style="flex:1;" onclick="exportData()">⬇ Xuất player.json</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Char Modal -->
+  <div class="modal-ov" id="editM">
+    <div class="modal">
+      <div class="modal-h">CHỈNH SỬA NHÂN VẬT <button class="modal-x" onclick="closeModal('editM')">✕</button></div>
+      <div class="modal-b">
+        <div class="fg"><label>Tên</label><input class="fi" id="ecN"></div>
+        <div class="fg"><label>Chức Nghiệp</label><input class="fi" id="ecJ"></div>
+        <div class="fg"><label>Trạng Thái</label><input class="fi" id="ecSt"></div>
+        <div class="fg"><label>Level</label><input class="fi" id="ecLv" type="number"></div>
+        <div class="sep"></div>
+        <div class="sec-title">CHỈ SỐ (Hiện tại / Max)</div>
+        <div id="ecStats"></div>
+        <div class="row mt12">
+          <button class="btn green" style="flex:1;" onclick="saveCharEdit()">✔ Lưu</button>
+          <button class="btn red" style="flex:1;" onclick="closeModal('editM')">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Allocate Modal -->
+  <div class="modal-ov" id="allocM">
+    <div class="modal">
+      <div class="modal-h">PHÂN BỔ ĐIỂM TRUNG TÍNH <button class="modal-x" onclick="closeModal('allocM')">✕</button>
+      </div>
+      <div class="modal-b">
+        <div class="neutral-row" style="margin-bottom:12px;"><span class="nlabel">Còn lại:</span><span class="nval"
+            id="allocLeft">0</span></div>
+        <div id="allocStats"></div>
+        <div class="row mt12">
+          <button class="btn green" style="flex:1;" onclick="saveAlloc()">✔ Xác Nhận</button>
+          <button class="btn red" style="flex:1;" onclick="closeModal('allocM')">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="database.js"></script>
+  <script>
+    function saveNavKey() { const k = document.getElementById('navApiKey').value.trim(); if (k) { DB.setKey(k); toast('API Key đã lưu'); } }
+    const sk = DB.getKey(); if (sk) document.getElementById('navApiKey').value = sk;
+
+    let allocChg = {};
+
+    function render() {
+      const p = DB.getPlayer();
+      document.getElementById('pName').textContent = p.name;
+      document.getElementById('pJob').textContent = 'CHỨC NGHIỆP: ' + p.job;
+      document.getElementById('pSt').textContent = p.status;
+      document.getElementById('pLv').textContent = 'LV.' + p.level;
+      document.getElementById('nPts').textContent = p.neutral_points || 0;
+      const names = { hp: 'HP', mp: 'MP', atk: 'Tấn Công', def: 'Phòng Thủ', agi: 'Nhanh Nhẹn', spt: 'Tinh Thần' };
+      const sg = document.getElementById('statGrid'); sg.innerHTML = '';
+      for (const [k, s] of Object.entries(p.stats)) {
+        const pct = Math.min(100, (s.current / s.max) * 100);
+        sg.innerHTML += `<div class="stat-r">
+      <div class="tip">${s.desc || ''}</div>
+      <div class="stat-lbl">${names[k] || k}</div>
+      <div class="stat-val"><span class="cur">${s.current}</span>/${s.max} <span class="seal">[${s.sealed_max}]</span></div>
+      <div class="bar-w"><div class="bar" style="width:${pct}%"></div></div>
+    </div>`;
+      }
+      drawRadar(p);
+    }
+
+    function drawRadar(p) {
+      const c = document.getElementById('radar'), ctx = c.getContext('2d');
+      const cx = 100, cy = 100, r = 75;
+      const keys = ['hp', 'mp', 'atk', 'def', 'agi', 'spt'], labels = ['HP', 'MP', 'ATK', 'DEF', 'AGI', 'SPT'], n = 6;
+      ctx.clearRect(0, 0, 200, 200);
+      for (let ring = 1; ring <= 5; ring++) { ctx.beginPath(); for (let i = 0; i < n; i++) { const a = (Math.PI * 2 * i / n) - Math.PI / 2, rr = r * ring / 5; const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.closePath(); ctx.strokeStyle = 'rgba(0,229,255,.1)'; ctx.lineWidth = 1; ctx.stroke(); }
+      for (let i = 0; i < n; i++) { const a = (Math.PI * 2 * i / n) - Math.PI / 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.strokeStyle = 'rgba(0,229,255,.15)'; ctx.stroke(); }
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) { const a = (Math.PI * 2 * i / n) - Math.PI / 2, s = p.stats[keys[i]]; const ratio = s ? Math.min(1, s.current / s.max) : 0; const rv = r * (ratio * 0.92 + 0.05); ctx.lineTo(cx + Math.cos(a) * rv, cy + Math.sin(a) * rv); }
+      ctx.closePath(); ctx.fillStyle = 'rgba(0,229,255,.14)'; ctx.fill(); ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = '8px Orbitron,monospace'; ctx.fillStyle = 'rgba(0,229,255,.65)'; ctx.textAlign = 'center';
+      for (let i = 0; i < n; i++) { const a = (Math.PI * 2 * i / n) - Math.PI / 2; ctx.fillText(labels[i], cx + Math.cos(a) * (r + 15), cy + Math.sin(a) * (r + 15) + 3); }
+    }
+
+    function openModal(id) {
+      if (id === 'editM') {
+        const p = DB.getPlayer();
+        document.getElementById('ecN').value = p.name;
+        document.getElementById('ecJ').value = p.job;
+        document.getElementById('ecSt').value = p.status;
+        document.getElementById('ecLv').value = p.level;
+        const names = { hp: 'HP', mp: 'MP', atk: 'ATK', def: 'DEF', agi: 'AGI', spt: 'SPT' };
+        let h = '';
+        for (const [k, s] of Object.entries(p.stats))
+          h += `<div class="fg"><label>${names[k]} — Mô tả: <input class="fi" id="ec_${k}_desc" value="${s.desc || ''}" style="margin-top:3px;"></label><div class="row" style="gap:5px;"><input class="fi" id="ec_${k}_c" value="${s.current}" type="number" placeholder="Hiện tại"><input class="fi" id="ec_${k}_m" value="${s.max}" type="number" placeholder="Max"></div></div>`;
+        document.getElementById('ecStats').innerHTML = h;
+      }
+      if (id === 'allocM') {
+        allocChg = {};
+        document.getElementById('allocLeft').textContent = DB.getPlayer().neutral_points || 0;
+        const names = { hp: 'HP', mp: 'MP', atk: 'ATK', def: 'DEF', agi: 'AGI', spt: 'SPT' };
+        let h = ''; const p = DB.getPlayer();
+        for (const [k, s] of Object.entries(p.stats))
+          h += `<div class="alloc-row"><label>${names[k]}: ${s.current}/${s.max}</label><button class="btn red sm" onclick="adjA('${k}',-1)">−</button><span class="aval" id="ac_${k}">0</span><button class="btn green sm" onclick="adjA('${k}',1)">+</button></div>`;
+        document.getElementById('allocStats').innerHTML = h;
+      }
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    document.querySelectorAll('.modal-ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+    function adjA(k, d) {
+      const pts = DB.getPlayer().neutral_points || 0, cur = allocChg[k] || 0;
+      const used = Object.values(allocChg).reduce((a, b) => a + b, 0);
+      if (d > 0 && used >= pts) return; if (d < 0 && cur <= 0) return;
+      allocChg[k] = (cur + d);
+      document.getElementById('ac_' + k).textContent = allocChg[k];
+      document.getElementById('allocLeft').textContent = pts - Object.values(allocChg).reduce((a, b) => a + b, 0);
+    }
+    function saveAlloc() {
+      const used = Object.values(allocChg).reduce((a, b) => a + b, 0);
+      for (const [k, v] of Object.entries(allocChg)) if (v > 0) DB.addStat(k, v);
+      DB.spendNeutral(used);
+      render(); closeModal('allocM'); toast('Đã phân bổ ' + used + ' điểm');
+    }
+    function saveCharEdit() {
+      const p = DB.getPlayer();
+      p.name = document.getElementById('ecN').value.trim() || p.name;
+      p.job = document.getElementById('ecJ').value.trim() || p.job;
+      p.status = document.getElementById('ecSt').value.trim() || p.status;
+      p.level = parseInt(document.getElementById('ecLv').value) || p.level;
+      for (const k of Object.keys(p.stats)) {
+        const c = parseInt(document.getElementById('ec_' + k + '_c')?.value);
+        const m = parseInt(document.getElementById('ec_' + k + '_m')?.value);
+        const desc = document.getElementById('ec_' + k + '_desc')?.value;
+        if (!isNaN(c)) p.stats[k].current = c; if (!isNaN(m)) p.stats[k].max = m;
+        if (desc !== undefined) p.stats[k].desc = desc;
+      }
+      DB.savePlayer(p); render(); closeModal('editM'); toast('Đã lưu nhân vật');
+    }
+    function exportData() {
+      const b = new Blob([JSON.stringify({ player: DB.getPlayer() }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'player.json'; a.click();
+      toast('Đã xuất player.json');
+    }
+
+    render(); initSpeech();
+  </script>
+</body>
+
+</html>

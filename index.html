@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>System — Home</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-mini {
+      padding: 8px 10px;
+      background: rgba(0, 15, 35, .7);
+      border: 1px solid rgba(0, 229, 255, .2);
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+    }
+
+    .stat-mini .sm-lbl {
+      font-size: .57rem;
+      color: rgba(0, 229, 255, .45);
+      letter-spacing: 1px;
+    }
+
+    .stat-mini .sm-val {
+      font-family: 'Orbitron', monospace;
+      font-size: .78rem;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .quick-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .qn-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 8px;
+      text-decoration: none;
+      gap: 5px;
+      border: 1px solid rgba(0, 229, 255, .22);
+      background: rgba(0, 12, 30, .8);
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+      transition: all .2s;
+      cursor: pointer;
+    }
+
+    .qn-card:hover {
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, .18);
+      background: rgba(0, 20, 45, .9);
+    }
+
+    .qn-icon {
+      font-size: 1.6rem;
+    }
+
+    .qn-label {
+      font-family: 'Orbitron', monospace;
+      font-size: .5rem;
+      letter-spacing: 2px;
+      color: var(--cyan);
+    }
+
+    .qn-count {
+      font-family: 'Orbitron', monospace;
+      font-size: .65rem;
+      color: var(--gold);
+    }
+
+    .voice-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(168, 85, 247, .08);
+      border: 1px solid rgba(168, 85, 247, .3);
+      font-size: .63rem;
+      color: rgba(168, 85, 247, .7);
+    }
+
+    .vdot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--purple);
+      box-shadow: 0 0 8px var(--purple);
+      animation: vp 1.5s ease-in-out infinite;
+    }
+
+    @keyframes vp {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: .3;
+      }
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(0, 229, 255, .08);
+      font-size: .7rem;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .sl {
+      color: rgba(0, 229, 255, .5);
+    }
+
+    .sv {
+      font-family: 'Orbitron', monospace;
+      color: var(--text);
+      font-size: .63rem;
+    }
+
+    .sv.green {
+      color: var(--green);
+    }
+
+    .sv.red {
+      color: var(--red);
+    }
+
+    .sv.gold {
+      color: var(--gold);
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-brand">◈ SYSTEM</div>
+      <a class="nav-link active" href="index.html">HOME</a>
+      <a class="nav-link" href="char.html">STATUS</a>
+      <a class="nav-link" href="daily.html">DAILY</a>
+      <a class="nav-link" href="mission.html">MISSION</a>
+      <a class="nav-link" href="goal.html">GOAL</a>
+      <a class="nav-link" href="skill.html">SKILL</a>
+      <div class="nav-key"><input type="password" id="navApiKey" placeholder="Gemini Key..."><button class="btn sm"
+          onclick="saveNavKey()">OK</button></div>
+    </div>
+  </nav>
+  <video id="camera" autoplay playsinline></video>
+
+  <div class="page">
+    <div class="page-title">◈ SYSTEM INTERFACE ◈</div>
+
+    <div class="voice-badge">
+      <div class="vdot"></div><span>VOICE ACTIVE — Nói "daily", "mission", "skill", "goal", "status", "trang chủ"</span>
+    </div>
+
+    <div class="panel">
+      <div class="p-hdr">Tổng Quan Nhân Vật</div>
+      <div class="p-body">
+        <div class="row" style="margin-bottom:10px;align-items:flex-start;">
+          <div>
+            <div class="char-name" id="ovName">—</div>
+            <div class="char-sub" id="ovJob">—</div>
+            <div class="char-status" id="ovSt">—</div>
+          </div>
+          <div style="margin-left:auto;text-align:right;">
+            <div class="char-lv" id="ovLv">LV.—</div>
+            <div style="font-family:'Orbitron',monospace;font-size:.75rem;color:var(--gold);margin-top:4px;">◈ <span
+                id="ovNeutral">0</span> PTS</div>
+          </div>
+        </div>
+        <div class="overview-grid" id="statMinis"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="p-hdr">Điều Hướng Nhanh</div>
+      <div class="p-body">
+        <div class="quick-nav">
+          <a class="qn-card" href="char.html">
+            <div class="qn-icon">⚔️</div>
+            <div class="qn-label">STATUS</div>
+          </a>
+          <a class="qn-card" href="daily.html">
+            <div class="qn-icon">📋</div>
+            <div class="qn-label">DAILY</div>
+            <div class="qn-count" id="qnD">—</div>
+          </a>
+          <a class="qn-card" href="mission.html">
+            <div class="qn-icon">🎯</div>
+            <div class="qn-label">MISSION</div>
+            <div class="qn-count" id="qnM">—</div>
+          </a>
+          <a class="qn-card" href="goal.html">
+            <div class="qn-icon">🏆</div>
+            <div class="qn-label">GOAL</div>
+          </a>
+          <a class="qn-card" href="skill.html">
+            <div class="qn-icon">✨</div>
+            <div class="qn-label">SKILL</div>
+            <div class="qn-count" id="qnSk">—</div>
+          </a>
+          <div class="qn-card" onclick="if(confirm('Reset toàn bộ dữ liệu?')){DB.reset();location.reload();}"
+            style="border-color:rgba(255,50,50,.18);">
+            <div class="qn-icon">🔄</div>
+            <div class="qn-label" style="color:rgba(255,100,100,.45);">RESET DB</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="p-hdr">Tóm Tắt Hệ Thống</div>
+      <div class="p-body" id="sumBody"></div>
+    </div>
+
+    <div class="panel">
+      <div class="p-hdr">Nhiệm Vụ Đang Chạy</div>
+      <div class="p-body" id="actBody"></div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="database.js"></script>
+  <script>
+    function saveNavKey() { const k = document.getElementById('navApiKey').value.trim(); if (k) { DB.setKey(k); toast('API Key đã lưu'); } }
+    const sk = DB.getKey(); if (sk) document.getElementById('navApiKey').value = sk;
+
+    function render() {
+      const p = DB.getPlayer();
+      document.getElementById('ovName').textContent = p.name;
+      document.getElementById('ovJob').textContent = 'CHỨC NGHIỆP: ' + p.job;
+      document.getElementById('ovSt').textContent = p.status;
+      document.getElementById('ovLv').textContent = 'LV.' + p.level;
+      document.getElementById('ovNeutral').textContent = p.neutral_points || 0;
+      const names = { hp: 'HP', mp: 'MP', atk: 'ATK', def: 'DEF', agi: 'AGI', spt: 'SPT' };
+      const sm = document.getElementById('statMinis'); sm.innerHTML = '';
+      for (const [k, s] of Object.entries(p.stats))
+        sm.innerHTML += `<div class="stat-mini"><div class="sm-lbl">${names[k]}</div><div class="sm-val">${s.current}<span style="font-size:.55rem;color:rgba(0,229,255,.3);">/${s.max}</span></div></div>`;
+
+      const dl = DB.getDaily();
+      const doneCnt = dl.missions.filter(m => m.completed).length;
+      document.getElementById('qnD').textContent = `${doneCnt}/${dl.missions.length}`;
+      const activeTasks = DB.getTasks().filter(t => t.status === 'active');
+      document.getElementById('qnM').textContent = activeTasks.length + ' active';
+      const skData = DB.getSkills();
+      document.getElementById('qnSk').textContent = (skData.active.length + skData.passive.length) + '';
+
+      const overdue = (DB.getTasks().filter(t => t.status === 'active' && isExpired(t.deadline)).length) + (dl.missions.filter(m => !m.completed && isExpired(m.deadline)).length);
+      document.getElementById('sumBody').innerHTML = `
+    <div class="summary-row"><span class="sl">Điểm trung tính</span><span class="sv gold">${p.neutral_points || 0}</span></div>
+    <div class="summary-row"><span class="sl">Nhiệm vụ ngày</span><span class="sv ${doneCnt === dl.missions.length ? 'green' : ''}">${doneCnt}/${dl.missions.length} hoàn thành</span></div>
+    <div class="summary-row"><span class="sl">Nhiệm vụ quá hạn</span><span class="sv ${overdue > 0 ? 'red' : 'green'}">${overdue}</span></div>
+    <div class="summary-row"><span class="sl">Kỹ năng</span><span class="sv">${skData.active.length} chủ / ${skData.passive.length} bị động</span></div>
+    <div class="summary-row"><span class="sl">Mục tiêu lớn</span><span class="sv" style="max-width:200px;text-align:right;font-size:.58rem;">${DB.getBigGoal()?.title || '—'}</span></div>`;
+
+      const at = document.getElementById('actBody');
+      if (!activeTasks.length) { at.innerHTML = '<div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;padding:12px;">Không có nhiệm vụ đang chạy</div>'; return; }
+      at.innerHTML = '';
+      for (const t of activeTasks.slice(0, 4)) {
+        const left = t.deadline ? t.deadline - Date.now() : null;
+        const cls = left != null ? (left < 3600000 ? 'urgent' : left < 10800000 ? 'warn' : 'ok') : 'ok';
+        at.innerHTML += `<div class="task-card active"><div class="tc-title">${t.title}</div><div class="tc-meta">${left != null ? `<span class="countdown ${cls}" data-dl="${t.deadline}">⏱ ${formatCountdown(left)}</span>` : ''}</div></div>`;
+      }
+    }
+    setInterval(() => { document.querySelectorAll('[data-dl]').forEach(el => { const dl = +el.dataset.dl, l = dl - Date.now(); el.textContent = '⏱ ' + formatCountdown(l); el.className = 'countdown ' + (l < 3600000 ? 'urgent' : l < 10800000 ? 'warn' : 'ok'); }); }, 1000);
+    render(); initSpeech();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>System — Skill</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .skill-section-title {
+      font-family: 'Orbitron', monospace;
+      font-size: .92rem;
+      color: var(--red);
+      text-align: center;
+      letter-spacing: 4px;
+      margin-bottom: 12px;
+      text-shadow: 0 0 12px rgba(255, 50, 50, .45);
+    }
+
+    .skill-note {
+      font-size: .65rem;
+      color: rgba(0, 229, 255, .38);
+      text-align: center;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .sd-icon {
+      text-align: center;
+      font-size: 3rem;
+      margin-bottom: 8px;
+    }
+
+    .sd-title {
+      font-family: 'Orbitron', monospace;
+      font-size: .92rem;
+      color: var(--cyan);
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .sd-lvl {
+      font-family: 'Orbitron', monospace;
+      font-size: .65rem;
+      color: var(--gold);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .sd-effect {
+      background: rgba(0, 229, 255, .05);
+      border: 1px solid rgba(0, 229, 255, .18);
+      padding: 9px 11px;
+      font-size: .73rem;
+      color: rgba(224, 247, 255, .68);
+      line-height: 1.5;
+      margin: 8px 0;
+    }
+
+    .sd-expire {
+      text-align: center;
+      font-size: .63rem;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .sd-actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-brand">◈ SYSTEM</div>
+      <a class="nav-link" href="index.html">HOME</a>
+      <a class="nav-link" href="char.html">STATUS</a>
+      <a class="nav-link" href="daily.html">DAILY</a>
+      <a class="nav-link" href="mission.html">MISSION</a>
+      <a class="nav-link" href="goal.html">GOAL</a>
+      <a class="nav-link active" href="skill.html">SKILL</a>
+      <div class="nav-key"><input type="password" id="navApiKey" placeholder="Gemini Key..."><button class="btn sm"
+          onclick="saveNavKey()">OK</button></div>
+    </div>
+  </nav>
+  <video id="camera" autoplay playsinline></video>
+
+  <div class="page">
+    <div class="page-title">◈ SKILL ◈</div>
+
+    <div class="panel">
+      <div class="p-body">
+        <div class="skill-section-title">KĨ NĂNG CHỦ ĐỘNG / BỊ ĐỘNG</div>
+        <div class="skill-note">Kỹ năng chỉ nhận được sau khi hoàn thành nhiệm vụ. Click vào ô để xem chi tiết, nâng cấp
+          hoặc xóa.</div>
+        <div class="skill-tabs">
+          <div class="stab active" onclick="switchTab('active',this)">CHỦ ĐỘNG</div>
+          <div class="stab" onclick="switchTab('passive',this)">BỊ ĐỘNG</div>
+        </div>
+        <div class="hex-grid" id="hexGrid"></div>
+        <div class="row mt8">
+          <button class="btn" style="flex:1;" onclick="openAddSkill()">+ Thêm Kỹ Năng</button>
+          <button class="btn gold" style="flex:1;" onclick="aiAddSkill()">✦ AI Tạo</button>
+        </div>
+        <div class="ai-st" id="skillAiSt"></div>
+      </div>
+    </div>
+
+    <!-- Expired Skills -->
+    <div class="panel" id="expiredPanel" style="display:none;">
+      <div class="p-hdr">Kỹ Năng Đã Hết Hạn</div>
+      <div class="p-body" id="expiredList"></div>
+    </div>
+  </div>
+
+  <!-- Skill Detail Modal -->
+  <div class="modal-ov" id="skillDetailM">
+    <div class="modal">
+      <div class="modal-h">KỸ NĂNG <button class="modal-x" onclick="closeModal('skillDetailM')">✕</button></div>
+      <div class="modal-b" id="skillDetailB"></div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Skill Modal -->
+  <div class="modal-ov" id="addSkillM">
+    <div class="modal">
+      <div class="modal-h"><span id="skillMTitle">THÊM KỸ NĂNG</span> <button class="modal-x"
+          onclick="closeModal('addSkillM')">✕</button></div>
+      <div class="modal-b">
+        <div class="fg"><label>Tên Kỹ Năng</label><input class="fi" id="asT"></div>
+        <div class="fg"><label>Icon (emoji)</label><input class="fi" id="asI" value="⚡"></div>
+        <div class="fg"><label>Mô Tả (fact thực tế, cuộc sống tốt hơn)</label><textarea class="ft" id="asD"></textarea>
+        </div>
+        <div class="fg"><label>Hiệu Ứng Cụ Thể</label><input class="fi" id="asEf"></div>
+        <div class="fg"><label>Hết Hạn (để trống = vĩnh viễn)</label><input class="fi" id="asEx" type="date"></div>
+        <div class="fg"><label>Loại</label><select class="fs" id="asType">
+            <option value="active">Chủ Động</option>
+            <option value="passive">Bị Động</option>
+          </select></div>
+        <div class="row mt12">
+          <button class="btn green" style="flex:1;" onclick="saveSkill()">✔ Lưu</button>
+          <button class="btn red" style="flex:1;" onclick="closeModal('addSkillM')">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrade Skill Modal -->
+  <div class="modal-ov" id="upgradeM">
+    <div class="modal">
+      <div class="modal-h">NÂNG CẤP KỸ NĂNG <button class="modal-x" onclick="closeModal('upgradeM')">✕</button></div>
+      <div class="modal-b">
+        <div
+          style="background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.18);padding:9px 11px;margin-bottom:10px;font-size:.72rem;color:rgba(224,247,255,.6);line-height:1.5;"
+          id="upgradeOld"></div>
+        <div class="fg"><label>Phiên Bản Mới (chỉnh sửa)</label><textarea class="ft" id="upgradeNew"
+            style="min-height:80px;"></textarea></div>
+        <div class="fg"><label>Hiệu Ứng Mới</label><input class="fi" id="upgradeEffect"></div>
+        <div class="row mt12">
+          <button class="btn gold" style="flex:1;" onclick="aiUpgrade()">✦ AI Nâng Cấp</button>
+          <button class="btn green" style="flex:1;" onclick="saveUpgrade()">✔ Lưu</button>
+          <button class="btn red" onclick="closeModal('upgradeM')">Hủy</button>
+        </div>
+        <div class="ai-st" id="upgradeAiSt"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="database.js"></script>
+  <script>
+    function saveNavKey() { const k = document.getElementById('navApiKey').value.trim(); if (k) { DB.setKey(k); toast('API Key đã lưu'); } }
+    const sk = DB.getKey(); if (sk) document.getElementById('navApiKey').value = sk;
+
+    let curTab = 'active';
+    let editSkillId = null;
+    let upgradeSkillId = null;
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    document.querySelectorAll('.modal-ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+    function switchTab(tab, el) {
+      curTab = tab;
+      document.querySelectorAll('.stab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active'); renderHex();
+    }
+
+    function renderHex() {
+      const skData = DB.getSkills();
+      const grid = document.getElementById('hexGrid'); grid.innerHTML = '';
+      const skills = skData[curTab] || [];
+      const slots = skData.slots || 9;
+      const now = new Date();
+
+      const expired = [];
+      const active = [];
+      skills.forEach(s => {
+        if (s.expires && new Date(s.expires) < now) expired.push(s);
+        else active.push(s);
+      });
+
+      for (let i = 0; i < slots; i++) {
+        const s = active[i];
+        if (s) {
+          grid.innerHTML += `<div class="hcell" onclick="openSkillDet('${s.id}')">
+        <div class="hbadge">Lv${s.level || 1}</div>
+        <div class="hicon">${s.icon || '⚡'}</div>
+        <div class="htitle">${s.title}</div>
+      </div>`;
+        } else {
+          grid.innerHTML += `<div class="hcell locked"><div class="hq">?</div></div>`;
+        }
+      }
+
+      // Expired panel
+      const ep = document.getElementById('expiredPanel');
+      const el = document.getElementById('expiredList');
+      if (expired.length) {
+        ep.style.display = 'block'; el.innerHTML = '';
+        for (const s of expired) {
+          el.innerHTML += `<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid rgba(255,100,100,.2);margin-bottom:5px;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%);">
+        <span style="font-size:1.2rem;">${s.icon || '⚡'}</span>
+        <div style="flex:1;"><div style="font-size:.72rem;color:rgba(255,100,100,.5);">${s.title}</div><div style="font-size:.58rem;color:rgba(255,100,100,.3);">Hết hạn: ${s.expires}</div></div>
+        <button class="btn sm" onclick="openSkillDet('${s.id}')">Xem</button>
+        <button class="btn red sm" onclick="delSkill('${s.id}')">✕</button>
+      </div>`;
+        }
+      } else ep.style.display = 'none';
+    }
+
+    function daysLeft(d) { if (!d) return null; return Math.max(0, Math.ceil((new Date(d) - new Date()) / 86400000)); }
+
+    function openSkillDet(id) {
+      const all = [...(DB.getSkills().active || []), ...(DB.getSkills().passive || [])];
+      const s = all.find(x => x.id === id); if (!s) return;
+      const expired = s.expires && new Date(s.expires) < new Date();
+      const dl = daysLeft(s.expires);
+      document.getElementById('skillDetailB').innerHTML = `
+    <div class="sd-icon">${s.icon || '⚡'}</div>
+    <div class="sd-title">${s.title}</div>
+    <div class="sd-lvl">LV.${s.level || 1}</div>
+    <div class="sd-effect">${s.desc || '—'}<br><br><strong style="color:var(--cyan);">Hiệu Ứng:</strong> ${s.effect || '—'}</div>
+    <div class="sd-expire">${s.expires ? `Hết hạn: ${s.expires} ${expired ? '<span style="color:var(--red);">(ĐÃ HẾT HẠN)</span>' : dl !== null ? `(còn ${dl} ngày)` : ''}` : ' Vĩnh viễn'}</div>
+    <div class="sd-actions">
+      <button class="btn gold" onclick="openUpgrade('${id}');closeModal('skillDetailM');">⬆ Nâng Cấp</button>
+      <button class="btn" onclick="openEditSkill('${id}');closeModal('skillDetailM');">✎ Sửa</button>
+      <button class="btn red" onclick="delSkill('${id}');closeModal('skillDetailM');">✕ Xóa</button>
+    </div>`;
+      openModal('skillDetailM');
+    }
+
+    function openAddSkill() {
+      editSkillId = null;
+      document.getElementById('skillMTitle').textContent = 'THÊM KỸ NĂNG';
+      ['asT', 'asD', 'asEf', 'asEx'].forEach(i => document.getElementById(i).value = '');
+      document.getElementById('asI').value = '⚡';
+      openModal('addSkillM');
+    }
+
+    function openEditSkill(id) {
+      const all = [...(DB.getSkills().active || []), ...(DB.getSkills().passive || [])];
+      const s = all.find(x => x.id === id); if (!s) return;
+      editSkillId = id;
+      document.getElementById('skillMTitle').textContent = 'CHỈNH SỬA KỸ NĂNG';
+      document.getElementById('asT').value = s.title;
+      document.getElementById('asI').value = s.icon || '⚡';
+      document.getElementById('asD').value = s.desc || '';
+      document.getElementById('asEf').value = s.effect || '';
+      document.getElementById('asEx').value = s.expires || '';
+      document.getElementById('asType').value = DB.getSkills().active.find(x => x.id === id) ? 'active' : 'passive';
+      openModal('addSkillM');
+    }
+
+    function saveSkill() {
+      const t = document.getElementById('asT').value.trim(); if (!t) { toast('Nhập tên!', true); return; }
+      const type = document.getElementById('asType').value;
+      const obj = { id: editSkillId || uid(), level: 1, title: t, icon: document.getElementById('asI').value.trim() || '⚡', desc: document.getElementById('asD').value.trim(), effect: document.getElementById('asEf').value.trim(), expires: document.getElementById('asEx').value || null, locked: false };
+      if (editSkillId) { DB.deleteSkill(editSkillId); }
+      DB.addSkill(type, obj);
+      renderHex(); closeModal('addSkillM'); toast(editSkillId ? 'Đã cập nhật' : 'Đã thêm kỹ năng');
+      editSkillId = null;
+    }
+
+    function delSkill(id) { if (!confirm('Xóa kỹ năng này?')) return; DB.deleteSkill(id); renderHex(); toast('Đã xóa kỹ năng'); }
+
+    function openUpgrade(id) {
+      upgradeSkillId = id;
+      const all = [...(DB.getSkills().active || []), ...(DB.getSkills().passive || [])];
+      const s = all.find(x => x.id === id); if (!s) return;
+      document.getElementById('upgradeOld').innerHTML = `<strong style="color:var(--cyan);">Lv${s.level || 1}: ${s.title}</strong><br>${s.desc || ''}<br><em style="color:rgba(0,229,255,.4);">Hiệu ứng: ${s.effect || '—'}</em>`;
+      document.getElementById('upgradeNew').value = s.desc || '';
+      document.getElementById('upgradeEffect').value = s.effect || '';
+      document.getElementById('upgradeAiSt').textContent = '';
+      openModal('upgradeM');
+    }
+
+    async function aiUpgrade() {
+      const el = document.getElementById('upgradeAiSt'); el.textContent = '⟳ AI đang nâng cấp...';
+      const all = [...(DB.getSkills().active || []), ...(DB.getSkills().passive || [])];
+      const s = all.find(x => x.id === upgradeSkillId); if (!s) return;
+      try {
+        const parsed = await callAI(`Kỹ năng hiện tại Lv${s.level || 1}: "${s.title}".
+Mô tả cũ: "${s.desc || ''}".
+Hiệu ứng cũ: "${s.effect || ''}".
+Nâng cấp lên phiên bản mới xịn hơn 1 bậc. Thêm 1 chi tiết cụ thể, thực tế, tích cực về cuộc sống (kiểu fact sức khỏe/tâm lý).
+Ví dụ: "Ra ngoài nắng 3 phút" → "Ra ngoài nắng 3 phút giúp tăng sự tỉnh táo và cảm nhận mùi cây cối thoảng nhẹ làm dịu tâm trí".
+JSON: {"desc":"Mô tả mới chi tiết hơn","effect":"Hiệu ứng mới cụ thể hơn"}. Chỉ JSON.`);
+        document.getElementById('upgradeNew').value = parsed.desc || '';
+        document.getElementById('upgradeEffect').value = parsed.effect || '';
+        el.textContent = '✓ AI đã đề xuất phiên bản nâng cấp';
+      } catch (e) { el.textContent = '✗ ' + e.message; }
+    }
+
+    function saveUpgrade() {
+      if (!upgradeSkillId) return;
+      const all = [...(DB.getSkills().active || []), ...(DB.getSkills().passive || [])];
+      const s = all.find(x => x.id === upgradeSkillId);
+      const type = DB.getSkills().active.find(x => x.id === upgradeSkillId) ? 'active' : 'passive';
+      DB.updateSkill(type, upgradeSkillId, {
+        desc: document.getElementById('upgradeNew').value.trim(),
+        effect: document.getElementById('upgradeEffect').value.trim(),
+        level: (s?.level || 1) + 1
+      });
+      renderHex(); closeModal('upgradeM'); toast('Đã nâng cấp lên Lv' + (((s?.level || 1) + 1)));
+    }
+
+    async function aiAddSkill() {
+      const el = document.getElementById('skillAiSt'); el.textContent = '⟳ AI đang tạo kỹ năng...';
+      try {
+        const goal = DB.getBigGoal()?.title || 'phát triển bản thân';
+        const parsed = await callAI(`Mục tiêu người chơi: "${goal}".
+Tạo 1 kỹ năng ${curTab === 'active' ? 'CHỦ ĐỘNG (hành động mang lại kết quả tích cực, vd: Bắt tay bạn bè có 70% nhận nụ cười)' : 'BỊ ĐỘNG (fact thực tế cải thiện cuộc sống, vd: Ra nắng 3 phút tăng tỉnh táo)'} liên quan đến mục tiêu.
+JSON: {"title":"Tên ngắn gọn","icon":"emoji","desc":"Mô tả fact thực tế cụ thể","effect":"Hiệu ứng rõ ràng","expires":null}. Chỉ JSON.`);
+        const skill = { id: uid(), level: 1, title: parsed.title, icon: parsed.icon || '✨', desc: parsed.desc, effect: parsed.effect, expires: parsed.expires || null, locked: false };
+        DB.addSkill(curTab, skill);
+        renderHex(); el.textContent = `✓ Đã tạo: "${skill.title}"`;
+      } catch (e) { el.textContent = '✗ ' + e.message; toast(e.message, true); }
+    }
+
+    renderHex(); initSpeech();
+  </script>
+</body>
+
+</html>

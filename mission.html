@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>System — Mission</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .progress-hint {
+      background: rgba(255, 215, 0, .05);
+      border: 1px solid rgba(255, 215, 0, .2);
+      padding: 9px 12px;
+      font-size: .68rem;
+      color: rgba(255, 215, 0, .65);
+      line-height: 1.5;
+      margin-bottom: 10px;
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 5px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    .accept-area {
+      background: rgba(0, 229, 255, .04);
+      border: 1px solid rgba(0, 229, 255, .2);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .rrow {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-brand">◈ SYSTEM</div>
+      <a class="nav-link" href="index.html">HOME</a>
+      <a class="nav-link" href="char.html">STATUS</a>
+      <a class="nav-link" href="daily.html">DAILY</a>
+      <a class="nav-link active" href="mission.html">MISSION</a>
+      <a class="nav-link" href="goal.html">GOAL</a>
+      <a class="nav-link" href="skill.html">SKILL</a>
+      <div class="nav-key"><input type="password" id="navApiKey" placeholder="Gemini Key..."><button class="btn sm"
+          onclick="saveNavKey()">OK</button></div>
+    </div>
+  </nav>
+  <video id="camera" autoplay playsinline></video>
+
+  <div class="page">
+    <div class="page-title">◈ MISSION ◈</div>
+
+    <!-- Accept Banner -->
+    <div class="accept-banner panel" id="acceptBanner">
+      <div class="p-hdr">⚡ NHIỆM VỤ MỚI XUẤT HIỆN</div>
+      <div class="p-body">
+        <div class="ab-title" id="abTitle">—</div>
+        <div class="ab-desc" id="abDesc">—</div>
+        <div id="abRewards" style="margin-bottom:8px;"></div>
+        <div class="ab-warn" id="abWarn"></div>
+        <div class="row center mt8">
+          <button class="btn green" onclick="acceptMission()">✔ Chấp Nhận</button>
+          <button class="btn red" onclick="refuseMission()">✕ Từ Chối</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Punishment -->
+    <div class="panel punish-panel" id="punishPanel" style="display:none;">
+      <div class="p-hdr red">🚨 NHIỆM VỤ ĐỘT XUẤT — HÌNH PHẠT</div>
+      <div class="p-body">
+        <div class="palarm">🚨</div>
+        <div class="p-ptitle" id="punishTitle">—</div>
+        <div class="p-pdesc" id="punishDesc">—</div>
+        <div style="text-align:center;font-size:.6rem;color:rgba(255,100,100,.45);margin-bottom:10px;">⏱ THỜI HẠN: 30
+          PHÚT | HỆ THỐNG THEO DÕI</div>
+        <div class="row center mt8">
+          <button class="btn green" onclick="completePunish()">✔ Đã Hoàn Thành</button>
+          <button class="btn" onclick="document.getElementById('punishPanel').style.display='none'">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Hint -->
+    <div class="progress-hint" id="progressHint"></div>
+
+    <!-- Active Tasks -->
+    <div class="panel">
+      <div class="p-hdr">Nhiệm Vụ Đang Chạy</div>
+      <div class="p-body">
+        <div id="activeList"></div>
+        <div class="row mt8">
+          <button class="btn" style="flex:1;" onclick="openModal('addTaskM')">+ Tự Tạo</button>
+          <button class="btn gold" style="flex:1;" onclick="aiCreateTask()">✦ AI Tạo</button>
+        </div>
+        <div class="ai-st" id="taskAiSt"></div>
+      </div>
+    </div>
+
+    <!-- Completed Tasks -->
+    <div class="panel">
+      <div class="p-hdr">Đã Hoàn Thành</div>
+      <div class="p-body" id="completedList"></div>
+    </div>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div class="modal-ov" id="addTaskM">
+    <div class="modal">
+      <div class="modal-h">TẠO NHIỆM VỤ <button class="modal-x" onclick="closeModal('addTaskM')">✕</button></div>
+      <div class="modal-b">
+        <div class="fg"><label>Tiêu Đề</label><input class="fi" id="atT"></div>
+        <div class="fg"><label>Mô Tả</label><textarea class="ft" id="atD"></textarea></div>
+        <div class="fg"><label>Thời Hạn (giờ từ bây giờ, tối đa 48h)</label><input class="fi" id="atH" type="number"
+            value="24" min="1" max="48"></div>
+        <div class="sep"></div>
+        <div class="sec-title">PHẦN THƯỞNG (để trống AI sẽ tự tạo)</div>
+        <div id="atRewards">
+          <div class="rrow">
+            <select class="fs" style="width:110px;">
+              <option value="stat">Chỉ Số</option>
+              <option value="neutral">Trung Tính</option>
+              <option value="item">Vật Phẩm</option>
+            </select>
+            <input class="fi" placeholder="VD: SPT +5 hoặc tên vật phẩm" style="flex:1;">
+            <button class="btn red sm" onclick="this.closest('.rrow').remove()">✕</button>
+          </div>
+        </div>
+        <button class="btn" style="width:100%;margin:6px 0;" onclick="addRRow()">+ Thêm Phần Thưởng</button>
+        <div class="row mt8">
+          <button class="btn green" style="flex:1;" onclick="addTask()">✔ Tạo</button>
+          <button class="btn red" style="flex:1;" onclick="closeModal('addTaskM')">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Task Detail Modal -->
+  <div class="modal-ov" id="taskDetailM">
+    <div class="modal">
+      <div class="modal-h">CHI TIẾT NHIỆM VỤ <button class="modal-x" onclick="closeModal('taskDetailM')">✕</button>
+      </div>
+      <div class="modal-b" id="taskDetailB"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="database.js"></script>
+  <script>
+    function saveNavKey() { const k = document.getElementById('navApiKey').value.trim(); if (k) { DB.setKey(k); toast('API Key đã lưu'); } }
+    const sk = DB.getKey(); if (sk) document.getElementById('navApiKey').value = sk;
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    document.querySelectorAll('.modal-ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+    let refuseCount = 0;
+    let pendingTask = null;
+
+    function renderTasks() {
+      const tasks = DB.getTasks();
+      const active = tasks.filter(t => t.status === 'active');
+      const done = tasks.filter(t => t.status === 'completed');
+
+      // Progress hint
+      const pct = active.length > 0 ? Math.round((done.length / (done.length + active.length)) * 100) : 100;
+      const hint = document.getElementById('progressHint');
+      if (active.length > 0) {
+        hint.textContent = `⚠ Hoàn thành ${active.length} nhiệm vụ nhỏ sẽ giúp bạn có đủ kỹ năng để chinh phục mục tiêu lớn. Bạn vẫn có thể hoàn thành mục tiêu lớn sớm, nhưng nhiệm vụ nhỏ sẽ tăng khả năng thành công.`;
+        hint.style.display = 'block';
+      } else { hint.style.display = 'none'; }
+
+      const al = document.getElementById('activeList'); al.innerHTML = '';
+      if (!active.length) { al.innerHTML = '<div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;padding:14px;">Không có nhiệm vụ đang chạy. Hãy tạo mới!</div>'; return; }
+      for (const t of active) {
+        const left = t.deadline ? t.deadline - Date.now() : null;
+        const overdue = left !== null && left <= 0;
+        const cls = overdue ? 'urgent' : (left && left < 3600000 ? 'urgent' : left && left < 10800000 ? 'warn' : 'ok');
+        const tags = (t.rewards || []).map(r => `<span class="rtag ${r.type === 'item' || r.type === 'skill' ? 'g' : ''}">${r.label || r.type}</span>`).join('');
+        al.innerHTML += `<div class="task-card ${overdue ? 'overdue' : 'active'}">
+      <div class="tc-title">${t.title}</div>
+      <div class="tc-desc">${t.desc || ''}</div>
+      <div class="tc-meta">
+        ${left !== null ? `<span class="countdown ${cls}" data-dl="${t.deadline}">⏱ ${overdue ? 'QUÁ HẠN' : formatCountdown(left)}</span>` : ''}
+        <span style="margin-left:auto;">${tags}</span>
+      </div>
+      <div class="task-actions">
+        <button class="btn green sm" onclick="completeTask('${t.id}')">✔ Hoàn Thành</button>
+        <button class="btn sm" onclick="openTaskDetail('${t.id}')">Chi Tiết</button>
+        ${overdue ? `<button class="btn red sm" onclick="penaltyTask('${t.id}')">PHẠT</button>` : ''}
+        <button class="btn red sm" onclick="delTask('${t.id}')">✕</button>
+      </div>
+    </div>`;
+      }
+
+      const cl = document.getElementById('completedList'); cl.innerHTML = '';
+      if (!done.length) { cl.innerHTML = '<div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;padding:12px;">Chưa có nhiệm vụ hoàn thành</div>'; return; }
+      for (const t of done.slice().reverse()) {
+        cl.innerHTML += `<div class="task-card done"><div class="tc-title">✓ ${t.title}</div><div class="tc-desc" style="color:rgba(0,255,136,.35);font-size:.6rem;">Hoàn thành ${t.completedAt ? new Date(t.completedAt).toLocaleString('vi-VN') : ''}</div></div>`;
+      }
+    }
+
+    setInterval(() => {
+      document.querySelectorAll('[data-dl]').forEach(el => {
+        const dl = +el.dataset.dl, l = dl - Date.now();
+        el.textContent = '⏱ ' + (l <= 0 ? 'QUÁ HẠN' : formatCountdown(l));
+        el.className = 'countdown ' + (l <= 0 || l < 3600000 ? 'urgent' : l < 10800000 ? 'warn' : 'ok');
+      });
+    }, 1000);
+
+    async function completeTask(id) {
+      const t = DB.completeTask(id); if (!t) return;
+      // Apply rewards
+      if (t.rewards) applyRewards(t.rewards);
+      toast('✓ Hoàn thành: ' + t.title);
+      renderTasks();
+      // Check if all tasks done
+      const remaining = DB.getTasks().filter(x => x.status === 'active');
+      if (!remaining.length) {
+        toast('🎉 Tất cả nhiệm vụ hoàn thành! AI sẽ tạo nhiệm vụ mới...');
+        setTimeout(() => aiCreateNewAfterAll(), 1500);
+      }
+    }
+
+    async function aiCreateNewAfterAll() {
+      const el = document.getElementById('taskAiSt'); el.textContent = '⟳ AI đang tạo nhiệm vụ mới...';
+      try {
+        const goal = DB.getBigGoal()?.title || 'phát triển bản thân';
+        const lastDone = DB.getMissions().last_big_completed?.title || DB.getTasks().filter(t => t.status === 'completed').slice(-1)[0]?.title || 'chưa có';
+        const t = await callAI(`Mục tiêu lớn: "${goal}". Vừa hoàn thành: "${lastDone}".
+Tạo nhiệm vụ tiếp theo phù hợp. Tối đa 48h. Tạo phần thưởng AI (đánh giá độ khó). 30% thêm kỹ năng.
+JSON: {"title":"Tiêu đề","desc":"Mô tả chi tiết","hours":24,"rewards":[{"type":"stat","stat":"spt","amount":2,"label":"SPT +2"}]}
+Chỉ JSON.`);
+        const newTask = { id: uid(), title: t.title, desc: t.desc, status: 'active', deadline: Date.now() + (t.hours || 24) * 3600000, rewards: t.rewards || [{ type: 'neutral', amount: 1, label: '+1 điểm TT' }], accepted: false, created: Date.now() };
+        DB.addTask(newTask);
+        pendingTask = newTask;
+        refuseCount = 0;
+        showAcceptBanner(newTask);
+        el.textContent = `✓ Tạo: "${newTask.title}"`;
+      } catch (e) { el.textContent = '✗ ' + e.message; }
+    }
+
+    function delTask(id) { DB.deleteTask(id); renderTasks(); }
+
+    function penaltyTask(id) {
+      const t = DB.getTasks().find(x => x.id === id);
+      if (t) triggerPunish('Không hoàn thành: "' + t.title + '" đúng hạn');
+    }
+
+    function openTaskDetail(id) {
+      const t = DB.getTasks().find(x => x.id === id); if (!t) return;
+      const tags = (t.rewards || []).map(r => `<span class="rtag ${r.type === 'item' || r.type === 'skill' ? 'g' : ''}">${r.label || r.type}</span>`).join(' ');
+      document.getElementById('taskDetailB').innerHTML = `
+    <h3 style="font-family:'Orbitron',monospace;font-size:.75rem;color:var(--cyan);margin-bottom:7px;">${t.title}</h3>
+    <p style="font-size:.73rem;color:rgba(224,247,255,.55);line-height:1.45;margin-bottom:8px;">${t.desc || ''}</p>
+    <div class="sec-title">PHẦN THƯỞNG</div><div style="margin-bottom:10px;">${tags || '—'}</div>
+    <div class="row mt12">
+      <button class="btn green" style="flex:1;" onclick="completeTask('${t.id}');closeModal('taskDetailM');">✔ Hoàn Thành</button>
+      <button class="btn red" style="flex:1;" onclick="delTask('${t.id}');closeModal('taskDetailM');">✕ Xóa</button>
+    </div>`;
+      openModal('taskDetailM');
+    }
+
+    // Add Task
+    function addRRow() {
+      const d = document.getElementById('atRewards'), r = document.createElement('div'); r.className = 'rrow';
+      r.innerHTML = `<select class="fs" style="width:110px;"><option value="stat">Chỉ Số</option><option value="neutral">Trung Tính</option><option value="item">Vật Phẩm</option></select><input class="fi" placeholder="VD: SPT +5" style="flex:1;"><button class="btn red sm" onclick="this.closest('.rrow').remove()">✕</button>`;
+      d.appendChild(r);
+    }
+
+    async function addTask() {
+      const t = document.getElementById('atT').value.trim(); if (!t) { toast('Nhập tiêu đề!', true); return; }
+      const h = Math.min(48, parseInt(document.getElementById('atH').value) || 24);
+      let rewards = [];
+      document.querySelectorAll('#atRewards .rrow').forEach(row => {
+        const type = row.querySelector('select').value, label = row.querySelector('input').value.trim();
+        if (label) rewards.push({ type, label, amount: 0 });
+      });
+      // Auto reward if empty
+      if (!rewards.length) {
+        toast('⟳ AI đang tạo phần thưởng...');
+        rewards = await autoReward(t, document.getElementById('atD').value).catch(() => [{ type: 'neutral', amount: 1, label: '+1 trung tính' }]);
+      }
+      const newT = { id: uid(), title: t, desc: document.getElementById('atD').value.trim(), status: 'active', deadline: Date.now() + h * 3600000, rewards, accepted: true, created: Date.now() };
+      DB.addTask(newT);
+      pendingTask = newT;
+      showAcceptBanner(newT);
+      closeModal('addTaskM'); renderTasks();
+    }
+
+    async function aiCreateTask() {
+      const el = document.getElementById('taskAiSt'); el.textContent = '⟳ AI đang tạo...';
+      try {
+        const goal = DB.getBigGoal()?.title || 'phát triển bản thân';
+        const lastDone = DB.getTasks().filter(t => t.status === 'completed').slice(-1)[0]?.title || 'chưa có';
+        const parsed = await callAI(`Mục tiêu: "${goal}". Vừa hoàn thành: "${lastDone}".
+Tạo 1 nhiệm vụ cụ thể hướng đến mục tiêu. Đánh giá độ khó (dễ=1pt, TB=2pt, khó=3pt). 30% xác suất có kỹ năng thưởng.
+JSON: {"title":"Tiêu đề ngắn gọn","desc":"Mô tả chi tiết cách làm","hours":24,"rewards":[{"type":"stat","stat":"spt","amount":2,"label":"SPT +2"}]}. Chỉ JSON.`);
+        const newT = { id: uid(), title: parsed.title, desc: parsed.desc, status: 'active', deadline: Date.now() + (parsed.hours || 24) * 3600000, rewards: parsed.rewards || [], accepted: false, created: Date.now() };
+        DB.addTask(newT);
+        pendingTask = newT; refuseCount = 0;
+        showAcceptBanner(newT);
+        el.textContent = `✓ Tạo: "${newT.title}"`;
+        renderTasks();
+      } catch (e) { el.textContent = '✗ ' + e.message; toast(e.message, true); }
+    }
+
+    // Accept Banner
+    const refMsgs = ['Bạn chắc chắn chứ? Nhiệm vụ này rất quan trọng.', 'Tôi khuyên bạn nên cân nhắc lại... Bỏ qua sẽ mất cơ hội.', 'Bạn sẽ phải nhận 1 hình phạt nếu từ chối!', 'Hệ thống cảnh báo: Từ chối thêm 1 lần = HÌNH PHẠT NGAY LẬP TỨC!', '⚠ CUỐI CÙNG: Bạn có muốn nhận hình phạt không?'];
+
+    function showAcceptBanner(task) {
+      document.getElementById('abTitle').textContent = 'NHIỆM VỤ: ' + task.title.toUpperCase();
+      document.getElementById('abDesc').textContent = task.desc || '';
+      const tags = (task.rewards || []).map(r => `<span class="rtag ${r.type === 'item' || r.type === 'skill' ? 'g' : ''}">${r.label || r.type}</span>`).join(' ');
+      document.getElementById('abRewards').innerHTML = tags;
+      document.getElementById('abWarn').style.display = 'none';
+      document.getElementById('abWarn').textContent = '';
+      const b = document.getElementById('acceptBanner'); b.classList.add('vis');
+      b.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function acceptMission() {
+      if (pendingTask) { DB.updateTask(pendingTask.id, { accepted: true }); }
+      document.getElementById('acceptBanner').classList.remove('vis');
+      refuseCount = 0; pendingTask = null;
+      renderTasks(); toast('✔ Nhiệm vụ được chấp nhận!');
+    }
+
+    function refuseMission() {
+      const w = document.getElementById('abWarn');
+      w.textContent = refMsgs[Math.min(refuseCount, refMsgs.length - 1)];
+      w.style.display = 'block';
+      refuseCount++;
+      if (refuseCount > 5) {
+        document.getElementById('acceptBanner').classList.remove('vis');
+        if (pendingTask) { DB.deleteTask(pendingTask.id); }
+        pendingTask = null;
+        triggerPunish('Từ chối nhiệm vụ quá nhiều lần');
+      }
+    }
+
+    // Punishment
+    async function triggerPunish(reason) {
+      const pp = document.getElementById('punishPanel'); pp.style.display = 'block';
+      document.getElementById('punishTitle').textContent = 'HÌNH PHẠT KÍCH HOẠT';
+      document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\nĐang tải nhiệm vụ phạt...';
+      pp.scrollIntoView({ behavior: 'smooth' });
+      const penaltyStr = applyPenalty();
+      toast('⚠ Bị phạt! ' + penaltyStr.toUpperCase() + ' -2', true);
+      const key = DB.getKey();
+      if (!key) { document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\nRa ngoài quán cà phê. Chống đẩy 30 cái trước mặt mọi người. 30 phút.'; return; }
+      try {
+        const parsed = await callAI(`Người chơi bị phạt vì: "${reason}". Tạo nhiệm vụ phạt: PHẢI ra nơi công cộng, hoạt động lành mạnh 30 phút.
+JSON: {"title":"TIÊU ĐỀ CỰC KỲ ĐÁNG SỢ","desc":"Mô tả lệnh, tiếng Việt, phong cách hệ thống lạnh lùng"}. Chỉ JSON.`, 0.9);
+        document.getElementById('punishTitle').textContent = parsed.title || 'NHIỆM VỤ ĐỘT XUẤT';
+        document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\n' + parsed.desc;
+        DB.addPunishment({ id: uid(), title: parsed.title, desc: parsed.desc, reason, at: Date.now(), completed: false });
+      } catch { document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\n[HÌNH PHẠT]\nRa quán cà phê gần nhất và chống đẩy 30 cái ngay bây giờ!'; }
+    }
+
+    function completePunish() {
+      document.getElementById('punishPanel').style.display = 'none';
+      DB.addNeutral(1); toast('✓ Hình phạt hoàn thành! +1 điểm trung tính');
+    }
+
+    // Check for pending task from DB
+    function checkPending() {
+      const pm = DB.getMissions().pending;
+      if (pm && !pm.accepted) { pendingTask = pm; showAcceptBanner(pm); }
+    }
+
+    renderTasks(); checkPending(); initSpeech();
+  </script>
+</body>
+
+</html>

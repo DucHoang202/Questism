@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>System — Goal</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .goal-completed {
+      border-color: var(--green) !important;
+      background: rgba(0, 255, 136, .05) !important;
+    }
+
+    .goal-completed .gt {
+      color: var(--green) !important;
+    }
+
+    .history-card {
+      padding: 9px 12px;
+      margin-bottom: 7px;
+      border: 1px solid rgba(0, 255, 136, .2);
+      background: rgba(0, 255, 136, .03);
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    }
+
+    .history-card .ht {
+      font-size: .72rem;
+      color: var(--green);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .history-card .hd {
+      font-size: .6rem;
+      color: rgba(0, 255, 136, .45);
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-brand">◈ SYSTEM</div>
+      <a class="nav-link" href="index.html">HOME</a>
+      <a class="nav-link" href="char.html">STATUS</a>
+      <a class="nav-link" href="daily.html">DAILY</a>
+      <a class="nav-link" href="mission.html">MISSION</a>
+      <a class="nav-link active" href="goal.html">GOAL</a>
+      <a class="nav-link" href="skill.html">SKILL</a>
+      <div class="nav-key"><input type="password" id="navApiKey" placeholder="Gemini Key..."><button class="btn sm"
+          onclick="saveNavKey()">OK</button></div>
+    </div>
+  </nav>
+  <video id="camera" autoplay playsinline></video>
+
+  <div class="page">
+    <div class="page-title">◈ GOAL ◈</div>
+
+    <!-- Big Goal -->
+    <div class="panel gold-panel" id="bigGoalPanel">
+      <div class="p-hdr"
+        style="color:var(--gold);background:linear-gradient(90deg,rgba(255,215,0,.15),transparent);border-bottom-color:rgba(255,215,0,.25);">
+        <span
+          style="width:5px;height:5px;background:var(--gold);transform:rotate(45deg);box-shadow:0 0 7px var(--gold);flex-shrink:0;display:inline-block;"></span>
+        Mục Tiêu Lớn Hiện Tại
+        <button class="btn gold sm" style="margin-left:auto;" onclick="openModal('editGoalM')">✎ Sửa</button>
+      </div>
+      <div class="p-body">
+        <div class="goal-big" id="bigGoalCard">
+          <div class="gl">◈ MỤC TIÊU LỚN</div>
+          <div class="gt" id="bgTitle">—</div>
+          <div style="font-size:.65rem;color:rgba(255,215,0,.5);margin-top:5px;" id="bgDesc">—</div>
+        </div>
+        <div class="row mt8">
+          <button class="btn gold" style="flex:1;" onclick="completeBigGoal()">✔ Hoàn Thành Mục Tiêu</button>
+          <button class="btn gold" style="flex:1;" onclick="aiNewBigGoal()">✦ AI Tạo Mục Tiêu Mới</button>
+        </div>
+        <div class="ai-st" id="goalAiSt"></div>
+      </div>
+    </div>
+
+    <!-- Last Completed -->
+    <div class="panel" id="lastGoalPanel" style="display:none;">
+      <div class="p-hdr">✓ Đã Hoàn Thành Gần Nhất</div>
+      <div class="p-body">
+        <div class="history-card">
+          <div class="ht" id="lastGoalTitle">—</div>
+          <div class="hd" id="lastGoalDate">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Task Progress toward Goal -->
+    <div class="panel">
+      <div class="p-hdr">Tiến Độ Nhiệm Vụ</div>
+      <div class="p-body">
+        <div id="taskProgress"></div>
+      </div>
+    </div>
+
+    <!-- Goal History -->
+    <div class="panel">
+      <div class="p-hdr">Lịch Sử Mục Tiêu</div>
+      <div class="p-body" id="goalHistory">
+        <div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;">Chưa có mục tiêu hoàn thành</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Big Goal Modal -->
+  <div class="modal-ov" id="editGoalM">
+    <div class="modal">
+      <div class="modal-h">CHỈNH SỬA MỤC TIÊU LỚN <button class="modal-x" onclick="closeModal('editGoalM')">✕</button>
+      </div>
+      <div class="modal-b">
+        <div class="fg"><label>Tiêu Đề</label><input class="fi" id="egT"></div>
+        <div class="fg"><label>Mô Tả</label><textarea class="ft" id="egD"></textarea></div>
+        <div class="row mt12">
+          <button class="btn green" style="flex:1;" onclick="saveGoalEdit()">✔ Lưu</button>
+          <button class="btn red" style="flex:1;" onclick="closeModal('editGoalM')">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="database.js"></script>
+  <script>
+    function saveNavKey() { const k = document.getElementById('navApiKey').value.trim(); if (k) { DB.setKey(k); toast('API Key đã lưu'); } }
+    const sk = DB.getKey(); if (sk) document.getElementById('navApiKey').value = sk;
+
+    function openModal(id) {
+      if (id === 'editGoalM') { const g = DB.getBigGoal(); document.getElementById('egT').value = g?.title || ''; document.getElementById('egD').value = g?.desc || ''; }
+      document.getElementById(id).classList.add('open');
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    document.querySelectorAll('.modal-ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+    function render() {
+      const g = DB.getBigGoal();
+      document.getElementById('bgTitle').textContent = g?.title || 'Chưa có mục tiêu';
+      document.getElementById('bgDesc').textContent = g?.desc || '';
+      if (g?.completed) document.getElementById('bigGoalCard').classList.add('goal-completed');
+      else document.getElementById('bigGoalCard').classList.remove('goal-completed');
+
+      const lc = DB.getMissions().last_big_completed;
+      if (lc) {
+        document.getElementById('lastGoalPanel').style.display = 'block';
+        document.getElementById('lastGoalTitle').textContent = lc.title;
+        document.getElementById('lastGoalDate').textContent = lc.completedAt ? 'Hoàn thành: ' + new Date(lc.completedAt).toLocaleString('vi-VN') : '';
+      }
+
+      // Task progress
+      const tasks = DB.getTasks();
+      const active = tasks.filter(t => t.status === 'active');
+      const done = tasks.filter(t => t.status === 'completed');
+      const total = tasks.length;
+      const pct = total > 0 ? Math.round((done.length / total) * 100) : 0;
+      const tp = document.getElementById('taskProgress');
+      if (!total) { tp.innerHTML = '<div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;">Chưa có nhiệm vụ nào. Hãy tạo nhiệm vụ trên trang MISSION.</div>'; return; }
+      const barW = Math.min(100, pct);
+      tp.innerHTML = `
+    <div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:.65rem;color:rgba(0,229,255,.5);margin-bottom:4px;">
+        <span>Tiến độ</span><span style="color:var(--gold);font-family:'Orbitron',monospace;">${pct}%</span>
+      </div>
+      <div class="bar-w" style="height:8px;"><div class="bar" style="width:${barW}%;height:8px;"></div></div>
+    </div>
+    <div style="font-size:.68rem;color:rgba(224,247,255,.5);">${done.length}/${total} nhiệm vụ hoàn thành — ${active.length} đang chạy</div>
+    ${active.slice(0, 3).map(t => {
+        const left = t.deadline ? t.deadline - Date.now() : null;
+        const cls = left != null ? (left < 3600000 ? 'urgent' : left < 10800000 ? 'warn' : 'ok') : 'ok';
+        return `<div class="task-card active" style="margin-top:7px;cursor:default;"><div class="tc-title">${t.title}</div>${left != null ? `<div class="tc-meta"><span class="countdown ${cls}" data-dl="${t.deadline}">⏱ ${formatCountdown(left)}</span></div>` : ''}</div>`;
+      }).join('')}`;
+
+      // Goal history
+      const gh = document.getElementById('goalHistory');
+      const missions = DB.getMissions();
+      const history = [missions.last_big_completed].filter(Boolean);
+      if (!history.length) { gh.innerHTML = '<div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;">Chưa có mục tiêu hoàn thành</div>'; return; }
+      gh.innerHTML = '';
+      for (const h of history) {
+        gh.innerHTML += `<div class="history-card"><div class="ht">✓ ${h.title}</div><div class="hd">${h.completedAt ? new Date(h.completedAt).toLocaleString('vi-VN') : ''}</div></div>`;
+      }
+    }
+
+    setInterval(() => {
+      document.querySelectorAll('[data-dl]').forEach(el => {
+        const dl = +el.dataset.dl, l = dl - Date.now();
+        el.textContent = '⏱ ' + (l <= 0 ? 'QUÁ HẠN' : formatCountdown(l));
+        el.className = 'countdown ' + (l <= 0 || l < 3600000 ? 'urgent' : l < 10800000 ? 'warn' : 'ok');
+      });
+    }, 1000);
+
+    function saveGoalEdit() {
+      const t = document.getElementById('egT').value.trim();
+      const d = document.getElementById('egD').value.trim();
+      if (!t) { toast('Nhập tiêu đề!', true); return; }
+      DB.setBigGoal({ id: uid(), title: t, desc: d, completed: false, created: Date.now() });
+      render(); closeModal('editGoalM'); toast('Đã cập nhật mục tiêu lớn');
+    }
+
+    function completeBigGoal() {
+      if (!confirm('Bạn có chắc chắn hoàn thành mục tiêu lớn này?')) return;
+      DB.completeBigGoal();
+      render(); toast('🎉 Mục tiêu lớn đã được hoàn thành!');
+      setTimeout(() => aiNewBigGoal(), 1000);
+    }
+
+    async function aiNewBigGoal() {
+      const el = document.getElementById('goalAiSt'); el.textContent = '⟳ AI đang tạo mục tiêu lớn mới...';
+      try {
+        const last = DB.getMissions().last_big_completed?.title || DB.getBigGoal()?.title || 'phát triển bản thân';
+        const parsed = await callAI(`Người dùng vừa hoàn thành mục tiêu: "${last}".
+Hãy tạo 1 mục tiêu lớn mới phù hợp, nâng cao hơn một bậc, cụ thể và thực tế.
+JSON: {"title":"Tiêu đề mục tiêu lớn (tiếng Việt, ngắn gọn)","desc":"Mô tả cụ thể cách đạt được"}. Chỉ JSON.`);
+        DB.setBigGoal({ id: uid(), title: parsed.title, desc: parsed.desc, completed: false, created: Date.now() });
+        render(); el.textContent = `✓ Mục tiêu mới: "${parsed.title}"`;
+      } catch (e) { el.textContent = '✗ ' + e.message; toast(e.message, true); }
+    }
+
+    render(); initSpeech();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>System — Daily</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .daily-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: .65rem;
+      color: rgba(0, 229, 255, .42);
+    }
+
+    .global-timer {
+      font-family: 'Orbitron', monospace;
+      color: var(--red);
+      font-size: .85rem;
+    }
+
+    .history-item {
+      padding: 7px 10px;
+      border: 1px solid rgba(0, 229, 255, .1);
+      font-size: .68rem;
+      color: rgba(224, 247, 255, .45);
+      margin-bottom: 4px;
+      clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%);
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="nav-brand">◈ SYSTEM</div>
+      <a class="nav-link" href="index.html">HOME</a>
+      <a class="nav-link" href="char.html">STATUS</a>
+      <a class="nav-link active" href="daily.html">DAILY</a>
+      <a class="nav-link" href="mission.html">MISSION</a>
+      <a class="nav-link" href="goal.html">GOAL</a>
+      <a class="nav-link" href="skill.html">SKILL</a>
+      <div class="nav-key"><input type="password" id="navApiKey" placeholder="Gemini Key..."><button class="btn sm"
+          onclick="saveNavKey()">OK</button></div>
+    </div>
+  </nav>
+  <video id="camera" autoplay playsinline></video>
+
+  <div class="page">
+    <div class="page-title">◈ DAILY MISSIONS ◈</div>
+
+    <!-- Punish Panel -->
+    <div class="panel punish-panel" id="punishPanel" style="display:none;">
+      <div class="p-hdr red">🚨 NHIỆM VỤ ĐỘT XUẤT — HÌNH PHẠT</div>
+      <div class="p-body">
+        <div class="palarm">🚨</div>
+        <div class="p-ptitle" id="punishTitle">—</div>
+        <div class="p-pdesc" id="punishDesc">—</div>
+        <div style="text-align:center;font-size:.6rem;color:rgba(255,100,100,.45);margin-bottom:10px;">⏱ THỜI HẠN: 30
+          PHÚT</div>
+        <div class="row center mt8">
+          <button class="btn green" onclick="completePunish()">✔ Đã Hoàn Thành</button>
+          <button class="btn" onclick="document.getElementById('punishPanel').style.display='none'">Đóng</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Missions -->
+    <div class="panel">
+      <div class="p-hdr">Nhiệm Vụ Hàng Ngày</div>
+      <div class="p-body">
+        <div class="daily-top">
+          <span>HẠN HOÀN THÀNH: 21:00</span>
+          <span class="global-timer" id="globalTimer">—</span>
+        </div>
+        <div id="dailyList"></div>
+        <div class="row mt8">
+          <button class="btn" style="flex:1;" onclick="openModal('addDM')">+ Thêm Thủ Công</button>
+          <button class="btn gold" style="flex:1;" onclick="aiAddDaily()">✦ AI Tạo</button>
+        </div>
+        <div class="ai-st" id="dAiSt"></div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="panel">
+      <div class="p-hdr">Lịch Sử</div>
+      <div class="p-body" id="histBody">
+        <div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;">Chưa có lịch sử</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Daily Modal -->
+  <div class="modal-ov" id="addDM">
+    <div class="modal">
+      <div class="modal-h">THÊM NHIỆM VỤ NGÀY <button class="modal-x" onclick="closeModal('addDM')">✕</button></div>
+      <div class="modal-b">
+        <div class="fg"><label>Tên Nhiệm Vụ</label><input class="fi" id="adT"></div>
+        <div class="fg"><label>Thời Hạn (giờ từ bây giờ)</label><input class="fi" id="adH" type="number" value="24"
+            min="1" max="48"></div>
+        <div class="fg"><label>Loại Thưởng</label>
+          <select class="fs" id="adRT"
+            onchange="document.getElementById('adSG').style.display=this.value==='stat'?'block':'none'">
+            <option value="auto">🤖 AI Tự Tạo Phần Thưởng</option>
+            <option value="neutral">Điểm Trung Tính</option>
+            <option value="stat">Điểm Chỉ Số</option>
+          </select>
+        </div>
+        <div class="fg" id="adSG" style="display:none;">
+          <label>Chỉ Số</label>
+          <select class="fs" id="adStat">
+            <option value="hp">HP</option>
+            <option value="mp">MP</option>
+            <option value="atk">ATK</option>
+            <option value="def">DEF</option>
+            <option value="agi">AGI</option>
+            <option value="spt">SPT</option>
+          </select>
+        </div>
+        <div class="fg" id="adAmtG"><label>Số Điểm</label><input class="fi" id="adAmt" type="number" value="1" min="1"
+            max="5"></div>
+        <div class="row mt12">
+          <button class="btn green" style="flex:1;" onclick="addDailyMission()">✔ Thêm</button>
+          <button class="btn red" style="flex:1;" onclick="closeModal('addDM')">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Daily Modal -->
+  <div class="modal-ov" id="editDM">
+    <div class="modal">
+      <div class="modal-h">CHỈNH SỬA NHIỆM VỤ NGÀY <button class="modal-x" onclick="closeModal('editDM')">✕</button>
+      </div>
+      <div class="modal-b">
+        <div class="fg"><label>Tên</label><input class="fi" id="edT"></div>
+        <div class="fg"><label>Thời Hạn (giờ từ bây giờ)</label><input class="fi" id="edH" type="number" value="24">
+        </div>
+        <input type="hidden" id="edId">
+        <div class="row mt12">
+          <button class="btn green" style="flex:1;" onclick="saveEditDaily()">✔ Lưu</button>
+          <button class="btn red" style="flex:1;" onclick="closeModal('editDM')">Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="database.js"></script>
+  <script>
+    function saveNavKey() { const k = document.getElementById('navApiKey').value.trim(); if (k) { DB.setKey(k); toast('API Key đã lưu'); } }
+    const sk = DB.getKey(); if (sk) document.getElementById('navApiKey').value = sk;
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    document.querySelectorAll('.modal-ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); }));
+
+    function renderDaily() {
+      const dl = DB.getDaily();
+      const el = document.getElementById('dailyList'); el.innerHTML = '';
+      if (!dl.missions.length) { el.innerHTML = '<div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;padding:14px;">Chưa có nhiệm vụ ngày nào. Hãy thêm!</div>'; return; }
+      for (const m of dl.missions) {
+        const left = m.deadline ? m.deadline - Date.now() : null;
+        const overdue = left !== null && left <= 0;
+        const rl = m.reward ? formatReward(m.reward) : 'Đang tạo...';
+        el.innerHTML += `<div class="dm-item ${m.completed ? 'done' : overdue ? 'overdue' : ''}">
+      <div style="flex:1;">
+        <div class="dm-title">${m.title}</div>
+        <div class="dm-reward">Thưởng: ${rl}</div>
+        ${left !== null ? `<div class="countdown ${overdue ? 'urgent' : left < 3600000 ? 'urgent' : left < 10800000 ? 'warn' : 'ok'} mt8" data-dl="${m.deadline}" style="font-size:.62rem;">⏱ ${overdue ? 'QUÁ HẠN' : formatCountdown(left)}</div>` : ' '}
+      </div>
+      ${!m.completed && !overdue ? `<button class="btn green sm" onclick="doneDaily('${m.id}')">✔</button>` : ''}
+      ${overdue && !m.completed ? `<button class="btn red sm" onclick="penaltyDaily('${m.id}')">PHẠT</button>` : ''}
+      <button class="btn sm" onclick="openEditDM('${m.id}')">✎</button>
+      <button class="btn red sm" onclick="deleteDaily('${m.id}')">✕</button>
+    </div>`;
+      }
+      // History
+      const hist = dl.history || [];
+      const hb = document.getElementById('histBody');
+      if (!hist.length) { hb.innerHTML = '<div style="color:rgba(0,229,255,.25);font-size:.7rem;text-align:center;">Chưa có lịch sử</div>'; return; }
+      hb.innerHTML = '';
+      for (const h of hist.slice(-5).reverse()) {
+        const done = h.missions.filter(m => m.completed).length;
+        hb.innerHTML += `<div class="history-item">${h.date} — ${done}/${h.missions.length} hoàn thành</div>`;
+      }
+    }
+
+    function formatReward(r) {
+      if (!r) return '—';
+      if (r.type === 'neutral') return `+${r.amount} điểm trung tính`;
+      if (r.type === 'stat') return `${r.stat?.toUpperCase() || ''} +${r.amount}`;
+      if (r.type === 'skill') return `🏆 Kỹ năng: ${r.skillName || 'đặc biệt'}`;
+      return '—';
+    }
+
+    // Global timer (to 21:00)
+    function updateGlobalTimer() {
+      const now = new Date(), dl = new Date(); dl.setHours(21, 0, 0, 0);
+      let diff = dl - now;
+      const el = document.getElementById('globalTimer');
+      if (diff <= 0) {
+        if (el) el.textContent = 'QUÁ HẠN';
+        checkOverduePenalties();
+        return;
+      }
+      if (el) el.textContent = formatCountdown(diff);
+    }
+    setInterval(() => {
+      updateGlobalTimer();
+      document.querySelectorAll('[data-dl]').forEach(el => {
+        const dl = +el.dataset.dl, l = dl - Date.now();
+        el.textContent = '⏱ ' + (l <= 0 ? 'QUÁ HẠN' : formatCountdown(l));
+        el.className = 'countdown ' + (l <= 0 || l < 3600000 ? 'urgent' : l < 10800000 ? 'warn' : 'ok') + ' mt8';
+      });
+    }, 1000);
+
+    function checkOverduePenalties() {
+      const dl = DB.getDaily();
+      const overdue = dl.missions.filter(m => !m.completed && m.deadline && Date.now() > m.deadline);
+      if (overdue.length > 0 && !window._penaltyShown) {
+        window._penaltyShown = true;
+        triggerPunish(`Không hoàn thành ${overdue.length} nhiệm vụ ngày đúng hạn!`);
+      }
+    }
+
+    async function doneDaily(id) {
+      const m = DB.completeDailyMission(id);
+      if (!m) return;
+      // Apply rewards
+      if (m.reward) {
+        if (m.reward.type === 'neutral') DB.addNeutral(m.reward.amount || 1);
+        else if (m.reward.type === 'stat') DB.addStat(m.reward.stat, m.reward.amount || 1);
+        else if (m.reward.type === 'skill' && m.reward.skill) DB.addSkill(m.reward.skillType || 'passive', m.reward.skill);
+      }
+      toast('✓ ' + m.title);
+      renderDaily();
+      // Check all done
+      const dl = DB.getDaily();
+      if (dl.missions.every(x => x.completed)) {
+        DB.archiveDaily(new Date().toLocaleDateString('vi-VN'));
+        toast('🎉 Tất cả nhiệm vụ ngày hoàn thành!');
+      }
+    }
+
+    function deleteDaily(id) { DB.deleteDailyMission(id); renderDaily(); }
+
+    function penaltyDaily(id) {
+      const m = DB.getDaily().missions.find(x => x.id === id);
+      if (m) triggerPunish(`Không hoàn thành: "${m.title}"`);
+    }
+
+    function openEditDM(id) {
+      const m = DB.getDaily().missions.find(x => x.id === id); if (!m) return;
+      document.getElementById('edId').value = id;
+      document.getElementById('edT').value = m.title;
+      document.getElementById('edH').value = 24;
+      openModal('editDM');
+    }
+    function saveEditDaily() {
+      const id = document.getElementById('edId').value;
+      const t = document.getElementById('edT').value.trim();
+      const h = parseInt(document.getElementById('edH').value) || 24;
+      if (!t) return;
+      DB.updateDailyMission(id, { title: t, deadline: Date.now() + h * 3600000 });
+      renderDaily(); closeModal('editDM'); toast('Đã cập nhật nhiệm vụ');
+    }
+
+    async function addDailyMission() {
+      const t = document.getElementById('adT').value.trim(); if (!t) { toast('Nhập tên nhiệm vụ!', true); return; }
+      const h = parseInt(document.getElementById('adH').value) || 24;
+      const rt = document.getElementById('adRT').value;
+      let reward;
+      if (rt === 'auto') {
+        toast('⟳ AI đang tạo phần thưởng...');
+        reward = await autoReward(t, 'Nhiệm vụ hàng ngày').catch(() => ({ type: 'neutral', amount: 1 }));
+        if (Array.isArray(reward)) reward = reward[0];
+      } else if (rt === 'neutral') {
+        reward = { type: 'neutral', amount: parseInt(document.getElementById('adAmt').value) || 1 };
+      } else {
+        reward = { type: 'stat', stat: document.getElementById('adStat').value, amount: parseInt(document.getElementById('adAmt').value) || 1 };
+      }
+      DB.addDailyMission({ id: uid(), title: t, completed: false, deadline: Date.now() + h * 3600000, reward });
+      renderDaily(); closeModal('addDM'); toast('Đã thêm nhiệm vụ ngày');
+    }
+
+    async function aiAddDaily() {
+      const el = document.getElementById('dAiSt'); el.textContent = '⟳ AI đang tạo...';
+      try {
+        const goal = DB.getBigGoal()?.title || 'phát triển bản thân';
+        const existing = DB.getDaily().missions.map(m => m.title).join(', ');
+        const p = await callAI(`Mục tiêu: "${goal}". Nhiệm vụ ngày hiện có: ${existing || 'chưa có'}.
+Tạo 1 nhiệm vụ ngày mới phù hợp (15-30 phút). Đánh giá độ khó và tạo phần thưởng.
+JSON: {"title":"tên nhiệm vụ tiếng Việt ngắn gọn","hours":24,"reward":{"type":"stat","stat":"spt","amount":2}}
+stat: hp/mp/atk/def/agi/spt. Chỉ JSON.`);
+        DB.addDailyMission({ id: uid(), title: p.title, completed: false, deadline: Date.now() + (p.hours || 24) * 3600000, reward: p.reward || { type: 'neutral', amount: 1 } });
+        renderDaily(); el.textContent = `✓ Đã tạo: "${p.title}"`;
+      } catch (e) { el.textContent = '✗ ' + e.message; toast(e.message, true); }
+    }
+
+    async function triggerPunish(reason) {
+      const pp = document.getElementById('punishPanel'); pp.style.display = 'block';
+      document.getElementById('punishTitle').textContent = 'HÌNH PHẠT KÍCH HOẠT';
+      document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\nĐang tải nhiệm vụ phạt...';
+      pp.scrollIntoView({ behavior: 'smooth' });
+      // Deduct stats
+      const penaltyStr = applyPenalty();
+      toast('⚠ Bị phạt! ' + penaltyStr.toUpperCase() + ' -2, Điểm trung tính -1', true);
+      const key = DB.getKey();
+      if (!key) { document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\n[HÌNH PHẠT]\nRa ngoài quán cà phê gần nhất. Chống đẩy 30 cái trước mặt mọi người. Thời hạn 30 phút.'; return; }
+      try {
+        const parsed = await callAI(`Người chơi bị phạt vì: "${reason}". Tạo nhiệm vụ phạt: PHẢI ra nơi có người (quán cà phê/công viên/gia đình), làm hoạt động lành mạnh 30 phút (chống đẩy/học bài/đánh guitar/làm việc nhà).
+JSON: {"title":"TIÊU ĐỀ PHẠT CỰC KỲ ĐÁNG SỢ","desc":"Mô tả chi tiết, lệnh, tiếng Việt, phong cách hệ thống"}. Chỉ JSON.`, 0.9);
+        document.getElementById('punishTitle').textContent = parsed.title || 'HÌNH PHẠT ĐỘT XUẤT';
+        document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\n' + parsed.desc;
+        DB.addPunishment({ id: uid(), title: parsed.title, desc: parsed.desc, reason, at: Date.now(), completed: false });
+      } catch { document.getElementById('punishDesc').textContent = 'Lý do: ' + reason + '\n\n[HÌNH PHẠT]\nRa quán cà phê gần nhất và chống đẩy 30 cái ngay bây giờ!'; }
+    }
+
+    function completePunish() {
+      document.getElementById('punishPanel').style.display = 'none';
+      DB.addNeutral(1); window._penaltyShown = false;
+      toast('✓ Hình phạt hoàn thành! +1 điểm trung tính');
+    }
+
+    updateGlobalTimer();
+    renderDaily();
+    initSpeech();
+  </script>
+</body>
+
+</html>
